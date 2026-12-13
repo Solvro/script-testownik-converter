@@ -1,17 +1,19 @@
 import json
 import os
 
+from quiz_format import upgrade_quiz
+
 
 def save_question_to_file(question, output_folder, index):
     """Saves a single question to a text file."""
     file_name = f"{index:03}.txt"
     file_path = os.path.join(output_folder, file_name)
 
-    template = ''.join(['1' if ans['correct'] else '0' for ans in question['answers']])
+    template = ''.join(['1' if ans['is_correct'] else '0' for ans in question['answers']])
     lines = [
-        (question['question'].count("\n") + 1) * "X" + template,
-        question['question'],
-        *[ans['answer'] for ans in question['answers']]
+        (question['text'].count("\n") + 1) * "X" + template,
+        question['text'],
+        *[ans['text'] for ans in question['answers']]
     ]
 
     with open(file_path, "w", encoding="utf-8") as f:
@@ -41,16 +43,19 @@ def main():
         print(f"Error reading JSON file: {e}")
         return
 
-    questions = data.get("questions", [])
+    questions = upgrade_quiz(data)["questions"]
     if not questions:
         print("No questions found in the JSON file.")
         return
 
     # Save each question to a separate text file
     for index, question in enumerate(questions, start=1):
+        if question["type"] == "open":
+            print(f"Question {index} is open-ended and has no text format equivalent. Skipping.")
+            continue
         save_question_to_file(question, output_folder, index)
 
-    print(f"All questions have been saved in the folder: {output_folder}")
+    print(f"Questions have been saved in the folder: {output_folder}")
 
 
 if __name__ == "__main__":
